@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: paiement-deployment
+  labels:
+    app: paiement-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: paiement-service
+  template:
+    metadata:
+      labels:
+        app: paiement-service
+    spec:
+      containers:
+      - name: paiement-service
+        image: paiement-service:1.0 
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8083
+        resources:
+          limits:
+            memory: "384Mi"
+            cpu: "500m"
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+        env:
+        - name: SPRING_PROFILES_ACTIVE
+          value: "postgres"
+        - name: SPRING_DATASOURCE_URL
+          value: "jdbc:postgresql://postgres-service:5432/catalogue_db"
+        - name: SPRING_DATASOURCE_USERNAME
+          value: "postgres"
+        - name: SPRING_DATASOURCE_PASSWORD
+          value: "password"
+        - name: SPRING_JPA_HIBERNATE_DDL_AUTO
+          value: "update"
+        - name: CONFIG_SERVER_URL 
+          value: "http://config-service:8888"
+        - name: EUREKA_SERVER_URL 
+          value: "http://discovery-service:8761/eureka"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: paiement-service
+spec:
+  selector:
+    app: paiement-service
+  ports:
+    - protocol: TCP
+      port: 8083
+      targetPort: 8083
+  type: ClusterIP
